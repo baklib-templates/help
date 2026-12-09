@@ -28,7 +28,7 @@ skill:
   - support_phone
   - show_author
   - show_published_at
-  - enable_ai_search
+  - is_enable_ai_search
   - show_related_articles
   - show_feedback_form
   page_types:

@@ -23,7 +23,7 @@
 | `support_phone` | text | 可写 |
 | `show_author` | checkbox | 可写 |
 | `show_published_at` | checkbox | 可写 |
-| `enable_ai_search` | checkbox | 可写 |
+| `is_enable_ai_search` | checkbox | 可写 |
 | `show_related_articles` | checkbox | 可写 |
 | `show_feedback_form` | checkbox | 可写 |
 

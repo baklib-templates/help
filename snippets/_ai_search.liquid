@@ -1,7 +1,60 @@
-<section class="help-card overflow-hidden" data-controller="ai-search" data-ai-search-url-value="{{ script_name }}/-/ai-search-completion" data-ai-search-thinking-value="{{ 'reading.ai_thinking' | t }}" data-ai-search-error-value="{{ 'reading.ai_error' | t }}" data-ai-search-completed-value="{{ 'reading.ai_completed' | t }}" data-ai-search-empty-value="{{ 'reading.ai_empty' | t }}">
-  <div class="border-b border-base-300 bg-primary/5 p-5"><h2 class="flex items-center gap-2 text-sm font-semibold">{% render 'icon', name: 'sparkles', class: 'size-4 text-primary' %}{{ 'reading.ai_title' | t }}</h2><p class="mt-2 text-xs leading-5 text-base-content/55">{{ 'reading.ai_description' | t }}</p></div>
-  <div class="p-5"><div class="mb-4 max-h-96 help-prose overflow-y-auto break-words text-sm leading-7 text-base-content/80" data-ai-search-target="output"></div><p role="status" aria-live="polite" class="mb-3 text-xs leading-5 text-base-content/50" data-ai-search-target="status"></p>
-    <form data-action="submit->ai-search#submit"><label for="help-ai-question" class="sr-only">{{ 'reading.ai_question' | t }}</label><textarea id="help-ai-question" rows="3" required class="w-full rounded-xl border border-base-300 bg-base-100 p-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10" placeholder="{{ 'reading.ai_question' | t }}" data-ai-search-target="input">{{ keywords | escape_once }}</textarea><button type="submit" class="help-button mt-3 w-full" data-ai-search-target="submit">{{ 'reading.ai_ask' | t }}{% render 'icon', name: 'arrow-right', class: 'size-4' %}</button></form>
-    <p class="mt-4 text-xs leading-5 text-base-content/40">{{ 'reading.ai_disclaimer' | t }}</p>
+{% comment %}
+  搜索页右侧栏的 AI 入口。默认只显示「询问 AI」；点开后在同一栏输入，发送后才开始回答。
+{% endcomment %}
+{% assign ai_thinking = 'reading.ai_thinking' | t | escape %}
+{% assign ai_canceled = 'reading.ai_canceled' | t | escape %}
+{% assign ai_citations = 'reading.ai_citations' | t | escape %}
+<aside class="min-w-0" data-controller="help-ai-prompt">
+  <div class="lg:sticky lg:top-28">
+    <button type="button" class="help-button w-full" data-help-ai-prompt-target="ask" data-action="click->help-ai-prompt#open">
+      {% render 'icon', name: 'sparkles', class: 'size-4 text-primary' %}
+      {{ 'reading.ai_ask' | t }}
+    </button>
+    <section class="help-card overflow-hidden" data-help-ai-prompt-target="panel" hidden>
+      <div
+        data-controller="ai-search-completion"
+        data-ai-search-completion-url-value="{{ site.index_path }}-/ai-search-completion"
+        data-ai-search-completion-timeout-value="60"
+        data-ai-search-completion-hidden-class="hidden"
+        data-ai-search-completion-citations-label-value="{{ ai_citations }}"
+        data-ai-search-completion-messages-value='{"thinking":"{{ ai_thinking }}","completed":"","canceled":"{{ ai_canceled }}"}'
+      >
+        <div class="border-b border-base-300 bg-primary/5 p-5">
+          <h2 class="flex items-center gap-2 text-sm font-semibold">
+            {% render 'icon', name: 'sparkles', class: 'size-4 text-primary' %}
+            {{ 'reading.ai_title' | t }}
+          </h2>
+          <p class="mt-2 text-xs leading-5 text-base-content/55">{{ 'reading.ai_description' | t }}</p>
+        </div>
+        <div class="max-h-96 space-y-3 overflow-y-auto p-5" data-help-ai-prompt-target="thread" data-ai-search-completion-target="messages" hidden></div>
+        <template data-ai-search-completion-target="userMessageTemplate">
+          <div class="flex justify-end">
+            <p class="ai-user-message max-w-[85%] rounded-2xl bg-base-200 px-3 py-2 text-sm leading-6 text-base-content"></p>
+          </div>
+        </template>
+        <template data-ai-search-completion-target="assistantMessageTemplate">
+          <div>
+            <div class="ai-assistant-message help-prose text-sm"></div>
+          </div>
+        </template>
+        <div class="p-5">
+          {% if site.understanding_blocks_answers? %}
+            <p class="text-sm leading-6 text-base-content/70" role="status">{{ 'reading.ai_waiting' | t }}</p>
+          {% else %}
+            {% if site.understanding_in_progress? %}
+              <p class="mb-3 text-xs leading-5 text-base-content/50" role="status">{{ 'reading.ai_partial' | t }}</p>
+            {% endif %}
+            <p data-help-ai-prompt-target="empty" class="mb-2 text-sm text-red-600" role="alert" hidden>{{ 'reading.ai_empty' | t }}</p>
+            <label for="help-ai-question" class="sr-only">{{ 'reading.ai_question' | t }}</label>
+            <textarea id="help-ai-question" rows="3" class="help-input text-sm" placeholder="{{ 'reading.ai_question' | t }}" data-help-ai-prompt-target="input" data-ai-search-completion-target="input" data-action="keydown->help-ai-prompt#submit:capture"></textarea>
+            <button type="button" class="btn btn-primary mt-3 h-11 min-h-11 w-full rounded-xl" data-ai-search-completion-target="send" data-action="click->help-ai-prompt#submit:capture">
+              {{ 'reading.ai_send' | t }}
+              {% render 'icon', name: 'arrow-right', class: 'size-4' %}
+            </button>
+          {% endif %}
+          <p class="mt-4 text-xs leading-5 text-base-content/40">{{ 'reading.ai_disclaimer' | t }}</p>
+        </div>
+      </div>
+    </section>
   </div>
-</section>
+</aside>

@@ -170,7 +170,7 @@
     "support_phone": "支持电话",
     "show_author": "显示作者",
     "show_published_at": "显示发布时间",
-    "enable_ai_search": "启用 AI 搜索入口",
+    "is_enable_ai_search": "开启 AI 搜索",
     "show_related_articles": "显示相关内容",
     "show_feedback_form": "显示反馈表单",
     "article_layout_auto": "匹配首页变体",

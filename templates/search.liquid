@@ -1,5 +1,10 @@
 {% assign ai_enabled = false %}
-{% if site.ai_search_enabled? and site.settings.enable_ai_search %}{% assign ai_enabled = true %}{% endif %}
+{% if site.ai_search_enabled? %}
+  {% assign ai_toggle = site.settings.is_enable_ai_search %}
+  {% if ai_toggle == nil %}{% assign ai_toggle = site.settings.enable_ai_search %}{% endif %}
+  {% if ai_toggle == nil %}{% assign ai_toggle = true %}{% endif %}
+  {% if ai_toggle != false and ai_toggle != 'false' and ai_toggle != 0 and ai_toggle != '0' %}{% assign ai_enabled = true %}{% endif %}
+{% endif %}
 <div class="help-container py-10 lg:py-14">
   <header class="max-w-3xl"><p class="mb-3 text-xs font-semibold uppercase tracking-widest text-primary">{{ 'reading.search_eyebrow' | t }}</p><h1 class="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">{{ 'reading.search_title' | t }}</h1>{% render 'search_form', id: 'results-search', keywords: search.keywords %}</header>
   <div class="mt-10 grid gap-10 {% if ai_enabled %}lg:grid-cols-[minmax(0,1fr)_22rem]{% else %}max-w-3xl{% endif %}">
@@ -21,6 +26,6 @@
         <div class="rounded-2xl bg-base-200/50 p-8"><h2 class="text-lg font-semibold">{{ 'reading.start_search' | t }}</h2><p class="mt-2 text-sm text-base-content/55">{{ 'reading.start_search_hint' | t }}</p></div>
       {% endif %}
     </section>
-    {% if ai_enabled %}<aside class="min-w-0"><div class="lg:sticky lg:top-28">{% render 'ai_search', keywords: search.keywords %}</div></aside>{% endif %}
+    {% if ai_enabled %}{% render 'ai_search' %}{% endif %}
   </div>
 </div>

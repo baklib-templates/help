@@ -170,7 +170,7 @@
     "support_phone": "Support phone",
     "show_author": "Show author",
     "show_published_at": "Show publication date",
-    "enable_ai_search": "Enable AI search entry",
+    "is_enable_ai_search": "Enable AI search",
     "show_related_articles": "Show related articles",
     "show_feedback_form": "Show feedback form",
     "article_layout_auto": "Match homepage variant",

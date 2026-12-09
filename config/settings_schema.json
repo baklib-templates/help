@@ -200,9 +200,9 @@
         "default": false
       },
       {
-        "id": "enable_ai_search",
+        "id": "is_enable_ai_search",
         "type": "checkbox",
-        "label": "t:schema.theme.enable_ai_search",
+        "label": "t:schema.theme.is_enable_ai_search",
         "default": true
       },
       {

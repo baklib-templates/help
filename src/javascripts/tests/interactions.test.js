@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import { Application } from "@hotwired/stimulus";
 import { renderMarkdown } from "../safe_markdown.js";
 import TocController, { buildToc } from "../controllers/toc_controller.js";
-import AiSearchController from "../controllers/ai_search_controller.js";
+import HelpAiPromptController from "../controllers/help_ai_prompt_controller.js";
 import HelpUiController from "../controllers/help_ui_controller.js";
 import ImagesViewerController from "../controllers/images_viewer_controller.js";
 
@@ -82,66 +82,43 @@ test("desktop and mobile TOCs both render and follow the same article position",
   });
 });
 
-test("AI retries replace the active stream, ignore stale messages, and close on navigation", async () => {
-  const dom = new JSDOM('<section data-controller="ai-search" data-ai-search-url-value="/workspace/-/ai-search-completion" data-ai-search-thinking-value="Thinking" data-ai-search-error-value="Try again" data-ai-search-completed-value="Done"><form data-action="submit->ai-search#submit"><input data-ai-search-target="input" value="How do I start?"><button data-ai-search-target="submit">Ask</button></form><div data-ai-search-target="status"></div><div data-ai-search-target="output"></div></section>', { url: "https://help.example.test/workspace/", pretendToBeVisual: true });
-  const names = ["window", "document", "MutationObserver", "Node", "Element", "HTMLElement", "Event", "CustomEvent", "KeyboardEvent", "MouseEvent"];
-  const previous = new Map(names.map((name) => [name, globalThis[name]]));
-  for (const name of names) globalThis[name] = name === "window" ? dom.window : dom.window[name];
-  const streams = [];
-  const originalSource = globalThis.EventSource;
-  globalThis.EventSource = class {
-    constructor(url) { this.url = url; streams.push(this); }
-    close() { this.closed = true; }
-    receive(data) { this.onmessage?.({ data: JSON.stringify(data) }); }
-  };
-  const application = Application.start();
-  application.register("ai-search", AiSearchController);
-  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-  try {
-    await tick();
-    const form = document.querySelector("form");
-    const output = document.querySelector('[data-ai-search-target="output"]');
-    const status = document.querySelector('[data-ai-search-target="status"]');
-    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
-    assert.equal(new URL(streams[0].url).pathname, "/workspace/-/ai-search-completion");
-    assert.equal(new URL(streams[0].url).searchParams.get("message"), "How do I start?");
-    streams[0].receive({ status: "streaming", message: "First response" });
-    assert.match(output.textContent, /First response/);
-    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
-    assert.equal(streams[0].closed, true);
-    streams[0].receive({ status: "completed", message: "Stale response" });
-    assert.doesNotMatch(output.textContent, /Stale/);
-    streams[1].receive({ status: "streaming", message: "Second " });
-    streams[1].receive({ status: "completed", message: "response" });
-    assert.equal(streams[1].closed, true);
-    assert.equal(output.textContent.trim(), "Second response");
-    assert.equal(status.textContent, "Done");
-    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
-    streams[2].receive({ status: "streaming", message: "Partial answer" });
-    streams[2].onerror();
-    assert.equal(status.textContent, "Try again");
-    assert.equal(output.textContent.trim(), "Partial answer");
-    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
-    streams[3].receive(null);
-    assert.equal(streams[3].closed, true);
-    assert.equal(status.textContent, "Try again");
-    assert.equal(output.getAttribute("aria-busy"), "false");
-    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
-    document.dispatchEvent(new dom.window.Event("turbo:before-cache"));
-    assert.equal(streams[4].closed, true);
-    assert.equal(status.textContent, "");
-    document.querySelector("section").remove();
-    await tick();
-  } finally {
-    application.stop();
-    for (const [name, value] of previous) {
-      if (value === undefined) delete globalThis[name];
-      else globalThis[name] = value;
-    }
-    if (originalSource === undefined) delete globalThis.EventSource;
-    else globalThis.EventSource = originalSource;
-    dom.window.close();
-  }
+test("AI search stays in the aside until the visitor asks", async () => {
+  const html = `<aside data-controller="help-ai-prompt"><button type="button" id="ask" data-help-ai-prompt-target="ask" data-action="click->help-ai-prompt#open">询问 AI</button><section id="panel" data-help-ai-prompt-target="panel" hidden><div id="thread" data-help-ai-prompt-target="thread" hidden></div><p id="empty" data-help-ai-prompt-target="empty" hidden>请输入你的问题。</p><textarea data-help-ai-prompt-target="input" data-action="keydown->help-ai-prompt#submit:capture"></textarea><button type="button" id="send" data-action="click->help-ai-prompt#submit:capture">发送</button></section></aside>`;
+  await withControllers(html, { "help-ai-prompt": HelpAiPromptController }, async ({ document }) => {
+    const ask = document.querySelector("#ask");
+    const panel = document.querySelector("#panel");
+    const thread = document.querySelector("#thread");
+    const empty = document.querySelector("#empty");
+    const input = document.querySelector("textarea");
+    const send = document.querySelector("#send");
+    let sends = 0;
+    send.addEventListener("click", () => { sends += 1; });
+    assert.equal(ask.hidden, false);
+    assert.equal(panel.hidden, true);
+    assert.equal(thread.hidden, true);
+    ask.click();
+    assert.equal(ask.hidden, true);
+    assert.equal(panel.hidden, false);
+    assert.equal(thread.hidden, true);
+    input.value = "   ";
+    send.click();
+    assert.equal(sends, 0);
+    assert.equal(thread.hidden, true);
+    assert.equal(empty.hidden, false);
+    input.value = "如何重置密码？";
+    send.click();
+    assert.equal(sends, 1);
+    assert.equal(thread.hidden, false);
+    assert.equal(empty.hidden, true);
+    let enters = 0;
+    input.addEventListener("keydown", () => { enters += 1; });
+    input.value = "";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    assert.equal(enters, 0);
+    input.value = "下一问";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    assert.equal(enters, 1);
+  });
 });
 
 test("shell persists theme choice and dismisses menus accessibly", async () => {
