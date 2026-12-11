@@ -36,6 +36,9 @@
     "theme_thumb_url": "images/theme/cover.jpg",
     "theme_preview_images": [
       "images/theme/home-collections.jpg",
+      "images/theme/index-card.jpg",
+      "images/theme/index-faqs.jpg",
+      "images/theme/index-support.jpg",
       "images/theme/article-reader.jpg",
       "images/theme/article-mobile.jpg"
     ]
